@@ -50,7 +50,7 @@ import {
   useAppSettings,
   type ScanAutoFocusTarget,
 } from "@/lib/settings"
-import { useAuthActions } from "@convex-dev/auth/react"
+import { useSignOut } from "./sign-in"
 import { usePointId } from "@/lib/store"
 import { toast } from "@/lib/toast"
 
@@ -96,7 +96,7 @@ function SettingsDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { signOut } = useAuthActions()
+  const signOut = useSignOut()
   const pointId = usePointId()
   const [settings, setSettings] = useAppSettings()
   const [localCount, setLocalCount] = useState<number | null>(() =>
@@ -391,7 +391,7 @@ function SettingsDialog({
         </DialogPanel>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => void signOut()}>Выйти</Button>
+          <Button variant="outline" onClick={signOut}>Выйти</Button>
           <DialogClose render={<Button variant="ghost" />}>Готово</DialogClose>
         </DialogFooter>
       </DialogPopup>

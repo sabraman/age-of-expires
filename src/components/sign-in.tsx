@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react"
+import { createContext, useContext, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
+import { useAuthActions } from "@convex-dev/auth/react"
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import { useSignInWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react"
 import { ConvexError } from "convex/values"
@@ -9,10 +11,38 @@ import { Field, FieldLabel, FieldDescription } from "./ui/field"
 import { InputGroup, InputGroupInput, InputGroupAddon } from "./ui/input-group"
 import { Input } from "./ui/input"
 
+const SignOutContext = createContext<(() => void) | null>(null)
+
+export function useSignOut() {
+  const signOut = useContext(SignOutContext)
+  if (!signOut) throw new Error("useSignOut requires an authenticated session")
+  return signOut
+}
+
+function AuthenticatedSession({ children }: { children: ReactNode }) {
+  const { signOut } = useAuthActions()
+  const [leaving, setLeaving] = useState(false)
+
+  async function leave() {
+    // Unmount protected queries before the server revokes their session.
+    // WebSocket updates can arrive before the sign-out HTTP response.
+    flushSync(() => setLeaving(true))
+    try {
+      await signOut()
+    } catch (error) {
+      console.error("Sign-out failed", error)
+      setLeaving(false)
+    }
+  }
+
+  if (leaving) return <p role="status" className="m-auto text-sm text-muted-foreground">Выход…</p>
+  return <SignOutContext.Provider value={leave}>{children}</SignOutContext.Provider>
+}
+
 export function SessionGate({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const setup = useQuery(api.auth.needsSetup, isAuthenticated ? "skip" : {})
-  if (isAuthenticated) return children
+  if (isAuthenticated) return <AuthenticatedSession>{children}</AuthenticatedSession>
   if (isLoading || setup === undefined) {
     return <p role="status" className="m-auto text-sm text-muted-foreground">Подключение…</p>
   }
