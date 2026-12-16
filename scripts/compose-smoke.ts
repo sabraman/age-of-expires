@@ -24,6 +24,12 @@ try {
   await page.reload()
   await expect(location).toBeVisible()
   await page.getByRole("button", { name: "Настройки" }).click()
+  // Deliver the revocation over the socket before the HTTP response reaches the client.
+  await page.route("**/api/mutation", async route => {
+    const response = await route.fetch()
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await route.fulfill({ response })
+  }, { times: 1 })
   await page.getByRole("button", { name: "Выйти" }).click()
   const input = page.getByLabel("Пароль", { exact: true })
   await input.fill("incorrect-password")
