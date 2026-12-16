@@ -1,0 +1,15 @@
+{
+	admin off
+}
+
+:8080 {
+	@foreignApi {
+		path /api/*
+		not header Origin {$PUBLIC_ORIGIN}
+	}
+	respond @foreignApi 403
+
+	@backend path /api/query /api/mutation /api/action /api/*/sync /.well-known/jwks.json
+	reverse_proxy @backend backend:3210
+	reverse_proxy web:3000
+}

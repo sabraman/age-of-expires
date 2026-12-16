@@ -1,0 +1,50 @@
+services:
+  gateway:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+    depends_on:
+      web:
+        condition: service_started
+      backend:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_CONVEX_URL: ${PUBLIC_ORIGIN:-http://localhost:3000}
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      target: backend
+    restart: unless-stopped
+    volumes:
+      - inventory:/data
+    environment:
+      # Concave verifies its own signing keys inside this container.
+      CONVEX_CLOUD_URL: http://127.0.0.1:3210
+      CONVEX_SITE_URL: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      APP_SETUP_KEY: ${APP_SETUP_KEY:-}
+      SABY_TOKEN: ${SABY_TOKEN:-}
+      SABY_SID: ${SABY_SID:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NOTIFY_TZ_OFFSET: ${NOTIFY_TZ_OFFSET:-3}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3210/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  inventory:

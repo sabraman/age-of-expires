@@ -1,0 +1,16 @@
+**
+!package.json
+!bun.lock
+!tsconfig.json
+!tsr.config.json
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!convex/
+!convex/**
+!scripts/
+!scripts/server.mjs
+**/.env*
+**/.DS_Store
